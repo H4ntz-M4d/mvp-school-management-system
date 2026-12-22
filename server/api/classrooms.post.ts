@@ -6,6 +6,7 @@ const bodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
+  await requireAdmin(event)
   const body = await readValidatedBody(event, bodySchema.parse)
 
   const existing = await prisma.classroom.findUnique({
@@ -35,7 +36,7 @@ export default defineEventHandler(async (event) => {
     if (homeroomClass) {
       throw createError({
         statusCode: 409,
-        statusMessage: `Guru dengan ID ${body.homeroomTeacherId} sudah menjadi wali kelas`
+        statusMessage: `Guru dengan ID ${body.homeroomTeacherId} sudah menjadi wali kelas ${homeroomClass.name}`
       })
     }
   }

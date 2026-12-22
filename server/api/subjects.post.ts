@@ -10,10 +10,22 @@ export default defineEventHandler(async (event) => {
   const body = await readValidatedBody(event, bodySchema.parse)
 
   const existing = await prisma.subject.findFirst({
-    where: { OR: [{ code: body.code }, { name: body.name }] }
+    where: { OR: [{ code: body.code }, { name: { equals: body.name, mode: 'insensitive' } }] }
   })
+
   if (existing) {
-    throw createError({ statusCode: 409, statusMessage: 'Kode atau nama mata pelajaran sudah ada' })
+    if (existing.code === body.code) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Kode mata pelajaran sudah digunakan'
+      })
+    }
+    if (existing.name.toLowerCase() === body.name.toLowerCase()) {
+      throw createError({
+        statusCode: 400,
+        statusMessage: 'Nama mata pelajaran sudah digunakan'
+      })
+    }
   }
 
   const subject = await prisma.subject.create({ data: body })

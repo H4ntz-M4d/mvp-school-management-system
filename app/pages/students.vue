@@ -5,7 +5,16 @@ useHead({ title: 'Siswa' })
 const { isAdmin } = useAuth()
 const notify = useNotify()
 
-const { data: students, refresh, status } = await useFetch('/api/students', { default: () => [] })
+// Kata kunci & filter kelas disimpan di URL: /students?q=ahmad&kelas=2
+const search = useQueryParam('q')
+const classFilter = useQueryParam('kelas', { empty: 'semua', delay: 0 })
+
+// URL berubah → useFetch otomatis memanggil ulang API dengan query baru
+const route = useRoute()
+const { data: students, refresh, status } = await useFetch('/api/students', {
+  query: computed(() => ({ q: route.query.q, classId: route.query.kelas })),
+  default: () => []
+})
 const { data: classrooms } = await useFetch('/api/classrooms', { default: () => [] })
 type Student = (typeof students.value)[number]
 type Status = 'AKTIF' | 'LULUS' | 'KELUAR'
@@ -22,17 +31,11 @@ const classOptions = computed(() => [
   { label: '— Belum ada kelas —', value: 0 },
   ...classrooms.value.map(c => ({ label: c.name, value: c.id }))
 ])
-const filterOptions = computed(() => [{ label: 'Semua kelas', value: -1 }, ...classOptions.value])
-
-const search = ref('')
-const classFilter = ref(-1)
-const filtered = computed(() => {
-  const q = search.value.toLowerCase()
-  return students.value.filter(s =>
-    (s.name.toLowerCase().includes(q) || s.nis.includes(q))
-    && (classFilter.value === -1 || (s.classId ?? 0) === classFilter.value)
-  )
-})
+// Nilai filter berupa string karena berasal dari URL
+const filterOptions = computed(() => [
+  { label: 'Semua kelas', value: 'semua' },
+  ...classOptions.value.map(o => ({ label: o.label, value: String(o.value) }))
+])
 
 const columns: TableColumn<Student>[] = [
   { accessorKey: 'nis', header: 'NIS' },
@@ -129,10 +132,10 @@ async function remove() {
 
       <UCard :ui="{ body: 'p-0 sm:p-0' }">
         <UTable
-          :data="filtered"
+          :data="students"
           :columns="columns"
           :loading="status === 'pending'"
-          empty="Belum ada data siswa"
+          :empty="search || classFilter !== 'semua' ? 'Tidak ada siswa yang cocok' : 'Belum ada data siswa'"
         >
           <template #class-cell="{ row }">
             <span v-if="row.original.class">{{ row.original.class.name }}</span>

@@ -5,14 +5,16 @@ useHead({ title: 'Guru' })
 const { isAdmin } = useAuth()
 const notify = useNotify()
 
-const { data: teachers, refresh, status } = await useFetch('/api/teachers', { default: () => [] })
-type Teacher = (typeof teachers.value)[number]
+// Kata kunci disimpan di URL: /teachers?q=budi
+const search = useQueryParam('q')
 
-const search = ref('')
-const filtered = computed(() => {
-  const q = search.value.toLowerCase()
-  return teachers.value.filter(t => t.name.toLowerCase().includes(q) || t.nip.includes(q))
+// URL berubah → useFetch otomatis memanggil ulang API dengan query baru
+const route = useRoute()
+const { data: teachers, refresh, status } = await useFetch('/api/teachers', {
+  query: computed(() => ({ q: route.query.q })),
+  default: () => []
 })
+type Teacher = (typeof teachers.value)[number]
 
 const columns: TableColumn<Teacher>[] = [
   { accessorKey: 'nip', header: 'NIP' },
@@ -111,10 +113,10 @@ async function remove() {
 
       <UCard :ui="{ body: 'p-0 sm:p-0' }">
         <UTable
-          :data="filtered"
+          :data="teachers"
           :columns="columns"
           :loading="status === 'pending'"
-          empty="Belum ada data guru"
+          :empty="search ? 'Tidak ada guru yang cocok' : 'Belum ada data guru'"
         >
           <template #homeroom-cell="{ row }">
             <UBadge

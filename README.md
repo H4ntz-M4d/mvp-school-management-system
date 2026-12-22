@@ -1,64 +1,83 @@
-# Nuxt Starter Template
+# SIAKAD Sekolah: School Management System
 
-[![Nuxt UI](https://img.shields.io/badge/Made%20with-Nuxt%20UI-00DC82?logo=nuxt&labelColor=020420)](https://ui.nuxt.com)
+Aplikasi sederhana untuk mengelola data **siswa, guru, dan kelas** secara terintegrasi, lengkap dengan login berbasis role dan laporan.
 
-Use this template to get started with [Nuxt UI](https://ui.nuxt.com) quickly.
+**Stack:** Nuxt 4 (Vue 3, fullstack) · Nuxt UI v4 · Tailwind CSS v4 · Prisma ORM 7 · PostgreSQL · nuxt-auth-utils · Zod
 
-- [Live demo](https://starter-template.nuxt.dev/)
-- [Documentation](https://ui.nuxt.com/docs/getting-started/installation/nuxt)
+## Fitur
 
-<a href="https://starter-template.nuxt.dev/" target="_blank">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png">
-    <img alt="Nuxt Starter Template" src="https://ui.nuxt.com/assets/templates/nuxt/starter-light.png" width="830" height="466">
-  </picture>
-</a>
+| Requirement | Implementasi |
+|---|---|
+| **A. Authentication** | Login/logout dengan session cookie terenkripsi. Ada dua role: **Admin** (kelola semua data) dan **Guru** (lihat data dan laporan). Semua endpoint `/api` wajib login, dan aksi tulis hanya untuk Admin (403 untuk Guru). |
+| **B. CRUD** | Siswa, Guru (beserta akun login opsional), dan Kelas. Ada juga data pendukung: Mata Pelajaran dan Jadwal Mengajar. |
+| **C. Relasi** | Satu kelas punya banyak siswa (`Student.classId`). Satu guru mengajar banyak kelas (tabel `teaching_assignments`). Setiap kelas punya satu wali kelas (`Classroom.homeroomTeacherId`, unik). |
+| **D. Laporan** | (1) Siswa per kelas, (2) Guru per kelas, (3) Siswa, kelas, dan wali kelas. Nama kelas ditampilkan sekali per kelompok (`rowspan`), tidak berulang di setiap baris. Laporan bisa dicetak. |
+| **E. Validasi** | NIS dan NIP unik (constraint DB ditambah pesan 409 yang jelas). Siswa hanya punya satu kelas, karena kelasnya disimpan di satu kolom `classId`. Kelas tidak dapat dihapus jika masih memiliki siswa **aktif**; siswa berstatus lulus/keluar tidak menghalangi. |
 
-> The starter template for Vue is on https://github.com/nuxt-ui-templates/starter-vue.
+## Desain Database
 
-## Quick Start
-
-```bash [Terminal]
-npm create nuxt@latest -- -t ui
+```
+users ──(0..1)── teachers ──(0..1 wali)── classrooms ──(1..n)── students
+                    │                          │
+                    └──── teaching_assignments ┘── subjects
+                         PK (classId, subjectId): satu mapel di satu kelas diajar satu guru
 ```
 
-## Deploy your own
+Ringkasan schema ada di [`prisma/schema.prisma`](prisma/schema.prisma).
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-name=starter&repository-url=https%3A%2F%2Fgithub.com%2Fnuxt-ui-templates%2Fstarter&demo-image=https%3A%2F%2Fui.nuxt.com%2Fassets%2Ftemplates%2Fnuxt%2Fstarter-dark.png&demo-url=https%3A%2F%2Fstarter-template.nuxt.dev%2F&demo-title=Nuxt%20Starter%20Template&demo-description=A%20minimal%20template%20to%20get%20started%20with%20Nuxt%20UI.)
+## Menjalankan Aplikasi
 
-## Setup
-
-Make sure to install the dependencies:
+**Prasyarat:** Node.js 20+, pnpm, PostgreSQL (lokal / Docker / Podman).
 
 ```bash
+# 1. Install dependency
 pnpm install
-```
 
-## Development Server
+# 2. Buat file .env dari contoh, lalu isi DATABASE_URL & NUXT_SESSION_PASSWORD (min. 32 karakter)
+cp .env.example .env
 
-Start the development server on `http://localhost:3000`:
+# 3. Buat tabel & generate Prisma Client
+pnpm db:migrate
+pnpm prisma generate
 
-```bash
+# 4. Isi data contoh untuk demo
+pnpm db:seed
+
+# 5. Jalankan
 pnpm dev
 ```
 
-## Production
+Buka http://localhost:3000.
 
-Build the application for production:
+### Akun Demo (dari seed)
 
-```bash
-pnpm build
+| Role | Username | Password |
+|---|---|---|
+| Admin | `admin` | `admin123` |
+| Guru | `budi`, `siti`, `andi`, `dewi` | `guru123` |
+
+## Struktur Project
+
+```
+app/                      # Frontend (Vue)
+├── pages/                # 1 file = 1 halaman (login, students, teachers, classrooms, reports, ...)
+├── layouts/default.vue   # Sidebar dashboard
+├── middleware/           # Redirect ke /login jika belum login
+└── composables/          # useAuth (role), useNotify (toast)
+server/                   # Backend (Nitro)
+├── api/                  # 1 file = 1 endpoint, contoh: classrooms/[id].delete.ts → DELETE /api/classrooms/:id
+├── middleware/auth.ts    # Proteksi semua /api
+└── utils/                # prisma client, requireAdmin, validasi bersama
+prisma/                   # schema, migrations, seed
 ```
 
-Locally preview production build:
+## Daftar API
 
-```bash
-pnpm preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
-
-## Renovate integration
-
-Install [Renovate GitHub app](https://github.com/apps/renovate/installations/select_target) on your repository and you are good to go.
+| Method | Endpoint | Keterangan |
+|---|---|---|
+| POST | `/api/auth/login`, `/api/auth/logout` | Autentikasi |
+| GET/POST | `/api/students`, `/api/teachers`, `/api/classrooms`, `/api/subjects`, `/api/teachings` | List & tambah (POST: admin) |
+| PUT/DELETE | `/api/{students,teachers,classrooms}/:id` | Ubah & hapus (admin) |
+| DELETE | `/api/subjects/:id`, `/api/teachings/:classId/:subjectId` | Hapus (admin) |
+| GET | `/api/reports/students-by-class`, `/api/reports/teachers-by-class`, `/api/reports/students-homeroom` | Laporan |
+| GET | `/api/stats` | Ringkasan dashboard |

@@ -16,7 +16,7 @@ export default defineEventHandler(async () => {
     }
   })
 
-  return classrooms.map((c) => {
+  return sortByName(classrooms).map((c) => {
     const byTeacher = new Map<number, { id: number, nip: string, name: string, subjects: string[], isHomeroom: boolean }>()
     for (const t of c.teachings) {
       const row = byTeacher.get(t.teacher.id)

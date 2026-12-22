@@ -1,6 +1,6 @@
 // Laporan 3: daftar siswa, kelas, dan wali kelas
 export default defineEventHandler(async () => {
-  return await prisma.classroom.findMany({
+  return sortByName(await prisma.classroom.findMany({
     orderBy: { name: 'asc' },
     select: {
       id: true,
@@ -12,5 +12,5 @@ export default defineEventHandler(async () => {
         select: { id: true, nis: true, name: true }
       }
     }
-  })
+  }))
 })

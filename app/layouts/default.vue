@@ -25,6 +25,8 @@ const userMenu = computed<DropdownMenuItem[][]>(() => [[
   <UDashboardGroup>
     <UDashboardSidebar
       collapsible
+      :default-size="18"
+      :min-size="15"
       :ui="{ footer: 'border-t border-default' }"
     >
       <template #header="{ collapsed }">

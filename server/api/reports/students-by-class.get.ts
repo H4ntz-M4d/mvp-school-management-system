@@ -12,5 +12,5 @@ export default defineEventHandler(async () => {
       }
     }
   })
-  return classrooms
+  return sortByName(classrooms)
 })

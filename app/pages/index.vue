@@ -1,55 +1,76 @@
 <script setup lang="ts">
-const scripts = [{
-  command: 'pnpm dev',
-  description: 'Start the dev server'
-}, {
-  command: 'pnpm build',
-  description: 'Build for production'
-}, {
-  command: 'pnpm typecheck',
-  description: 'Check types with vue-tsc'
-}]
+useHead({ title: 'Dashboard' })
+const { user, isAdmin } = useAuth()
+const { data: stats } = await useFetch('/api/stats')
+
+const cards = computed(() => [
+  { label: 'Siswa Aktif', value: stats.value?.students ?? 0, icon: 'i-lucide-graduation-cap', to: '/students' },
+  { label: 'Guru', value: stats.value?.teachers ?? 0, icon: 'i-lucide-user-round', to: '/teachers' },
+  { label: 'Kelas', value: stats.value?.classrooms ?? 0, icon: 'i-lucide-school', to: '/classrooms' },
+  { label: 'Mata Pelajaran', value: stats.value?.subjects ?? 0, icon: 'i-lucide-book-open', to: '/subjects' }
+])
 </script>
 
 <template>
-  <UPageHero
-    title="A clean slate for your next Nuxt app."
-    description="Everything you need to start, nothing you'll delete. Nuxt UI, Tailwind CSS, TypeScript and ESLint, configured and ready to go."
-    orientation="horizontal"
-    :ui="{
-      root: 'w-full',
-      container: 'py-10 lg:py-12 gap-10 sm:gap-y-10 lg:gap-x-18 lg:grid-cols-[minmax(0,1fr)_520px]',
-      title: 'text-[34px]/[1.08] sm:text-[56px]/[1.05] tracking-[-0.035em] text-balance',
-      description: 'mt-3 sm:mt-5 max-w-[520px] text-[15px]/[1.55] sm:text-[17px]/[1.6]',
-      footer: 'mt-5 sm:mt-8'
-    }"
+  <PageShell
+    id="dashboard"
+    title="Dashboard"
   >
-    <template #footer>
-      <UButton
-        to="https://ui.nuxt.com/docs/getting-started/installation/nuxt"
-        target="_blank"
-        label="Get started"
-        trailing-icon="i-lucide-arrow-right"
-        size="xl"
-        class="h-11 px-4.5 rounded-lg font-semibold"
-      />
+    <div class="space-y-6">
+      <div>
+        <h2 class="text-lg font-semibold text-highlighted">
+          Selamat datang, {{ user?.name }} 👋
+        </h2>
+        <p class="text-sm text-muted">
+          Anda masuk sebagai <b>{{ isAdmin ? 'Admin' : 'Guru' }}</b>.
+          {{ isAdmin ? 'Anda dapat mengelola seluruh data.' : 'Anda dapat melihat data dan laporan.' }}
+        </p>
+      </div>
 
-      <dl class="hidden lg:flex flex-col mt-12 max-w-[520px] border-t border-muted">
-        <div
-          v-for="script in scripts"
-          :key="script.command"
-          class="flex items-center justify-between gap-4 py-3 border-b border-muted"
+      <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <NuxtLink
+          v-for="card in cards"
+          :key="card.label"
+          :to="card.to"
         >
-          <dt class="font-mono text-[13px] text-highlighted">
-            {{ script.command }}
-          </dt>
-          <dd class="text-sm text-muted">
-            {{ script.description }}
-          </dd>
-        </div>
-      </dl>
-    </template>
+          <UCard class="hover:ring-primary transition">
+            <div class="flex items-center gap-4">
+              <div class="rounded-lg bg-primary/10 p-3">
+                <UIcon
+                  :name="card.icon"
+                  class="size-6 text-primary"
+                />
+              </div>
+              <div>
+                <p class="text-sm text-muted">
+                  {{ card.label }}
+                </p>
+                <p class="text-2xl font-semibold text-highlighted">
+                  {{ card.value }}
+                </p>
+              </div>
+            </div>
+          </UCard>
+        </NuxtLink>
+      </div>
 
-    <CodePanel class="min-w-0" />
-  </UPageHero>
+      <UCard>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="font-medium text-highlighted">
+              Laporan
+            </p>
+            <p class="text-sm text-muted">
+              Siswa per kelas, guru per kelas, serta siswa beserta wali kelasnya.
+            </p>
+          </div>
+          <UButton
+            to="/reports"
+            label="Lihat laporan"
+            trailing-icon="i-lucide-arrow-right"
+          />
+        </div>
+      </UCard>
+    </div>
+  </PageShell>
 </template>

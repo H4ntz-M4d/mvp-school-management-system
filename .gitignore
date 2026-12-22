@@ -22,3 +22,10 @@ logs
 .env
 .env.*
 !.env.example
+
+.agents
+.claude
+.windsurf
+skills-lock.json
+
+/prisma/generated
